@@ -161,3 +161,5 @@ When a deployment task explicitly includes diagnosis, see `docs/queue-overflow-i
 ## Optional scheduled host recovery
 
 Only when the operator explicitly requests scheduled restarts, read `docs/modem-maintenance.md` and use the separate `maintenance/` assets. Install the weather ordering drop-in together with the helper/timer; the timer alone does not provide the complete weather exclusion policy. This operator-requested six-hour workaround does not establish an RF cause or replace audible validation. Do not silently enable it as a general installation default.
+
+For the inspected Pi-Star Pi 4 GPIO-modem startup, see `outputs/pi-only-preparation/startup-and-firmware-investigation-20261209.md`. Its December 10 follow-up documents an optional host ordering drop-in at `work/pistar-weather/15-modem-boot-reset-ordering.conf`, which waits for rc.local's existing hardware reset. Inspect the target's actual rc.local and unit dependencies before installing it; this is not a universal modem setting or a proven fix for recurring RF silence.

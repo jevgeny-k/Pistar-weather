@@ -36,3 +36,15 @@ Do not flash while active undervoltage persists. First establish stable power, t
 4. If recurrence persists with stable power, evaluate a board-matched firmware update and compare the same tests over multiple normal bulletin cycles.
 
 No firmware, frequency, power-level, network subscription or factory startup configuration was changed during this inspection. The existing diagnostic recorder remains bounded and one-shot; it cannot automatically prove RF silence from status replies.
+
+## December 10 follow-up: source comparison and boot ordering
+
+The installed firmware's exact source revision was located in `W0CHP/MMDVM_HS-W0CHP`: `7e1609958ae601913b2ab73054670c1d3f65592e`. It lacks `resetReceivers()` after radio configuration. The newer upstream DMR transmit and receive state-machine files do not contain a newly documented fix for this persistent failure. The receiver-reset change remains a reasonable test candidate, not an established cure.
+
+The locally bundled `hs_dual_hat.bin` is a different, older 1.6.1 build (`20230526`, revision `7ff74ed`), not the installed WPSD build. Local updater metadata also advertises 1.6.1. Consequently a stock local modem upgrade would not install upstream 1.6.5 and must not be presented as that update. Preserve an actual modem readback or a proven matching rollback build before flashing; the bundled image is not an exact backup.
+
+Pi-Star's `/etc/rc.local` invokes `pistar-mmdvmhshatreset boot` on Pi 4. That script toggles the GPIO modem reset pins. Both rc.local and the relay follow network-online, but the host had no dependency on completion of rc.local. The host timer's 30-second startup delay is not an ordering guarantee if rc.local runs slowly. The last retained boot had rc.local complete approximately 27 seconds after boot, so this inspection does not prove that boot suffered the race.
+
+Installed `work/pistar-weather/15-modem-boot-reset-ordering.conf` as `/etc/systemd/system/mmdvmhost.service.d/15-modem-boot-reset-ordering.conf`. It adds only `After=rc-local.service`. Apply this drop-in only to the inspected Pi-Star startup layout, after checking rc.local dependencies for cycles and confirming that its modem-reset invocation exists. It does not introduce another reset or address faults recurring hours after successful startup.
+
+The effective unit graph passed `systemd-analyze verify` (with an unrelated pre-existing Plymouth KillMode warning). After daemon reload, the effective host `After` includes rc-local, the host PID was unchanged, host/relay/timers remained active, radio configuration checksum was unchanged, and the filesystem was restored read-only. Private root-only backups preserve the factory unit, rc.local and configuration checksum. Rollback removes only the added drop-in and reloads systemd. No reboot was performed, so cold-start behavior is still unverified. No firmware was flashed; current undervoltage still reads `0x50005`.
