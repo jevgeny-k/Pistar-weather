@@ -66,3 +66,13 @@ Operations held the existing weather/maintenance lock. Watchdog activation, the 
 At 18:38:13 UTC the host identified `MMDVM_HS_Dual_Hat-v1.6.5 20261203 14.7456MHz dual ADF7021 ... GitID #29ef194`; fresh master login followed at 18:38:28. A known short recording completed through the application with 72 packets accepted by the local host. Audible reception and PTT confirmation were requested separately. All existing timers, relay, host and bounded diagnostic recorder were active afterward. No OS reboot, frequency, RF power, talkgroup or voice change accompanied the trial.
 
 Do not run the bundled stock modem updater expecting to preserve this trial: its bundled image remains the older 1.6.1. Cold-start behavior and stability over multiple hours are still unverified. Keep the existing six-hour maintenance interval unless the operator requests a separate change.
+
+## December 14: recent boot and corrupt Python caches
+
+Inspection found approximately two minutes of OS uptime. The radio retained firmware 1.6.5 and the relay was connected. Available post-boot host logs contained no error or queue-overflow entries; these short retained logs cannot establish stability throughout the preceding four days. Current undervoltage remained `0x50005`; temperature was approximately 33 C, with roughly 25 GiB free on the card.
+
+Weather and reminder services had failed on invalid Python bytecode. A scan of 885 Python 3.9 cache files found five invalid entries: `configparser`, `datetime`, `email.feedparser`, `email.header`, and `email._header_value_parser`. Package verification of `libpython3.9-stdlib` passed, and bypassing existing caches allowed imports from the installed sources. This establishes invalid cache data; it does not establish whether the cause was power interruption, storage damage or another fault. No MMC/EXT4 I/O errors were found in the retained kernel messages, which did record undervoltage.
+
+The five cache files were backed up privately and rebuilt atomically from the unchanged, package-verified source files. Normal imports then passed as the service user. The missing RAM-only weather lock was recreated as that user, without truncating an existing lock. The bounded diagnostic recorder was restarted and confirmed armed. Failed application unit states were cleared for the next scheduled runs.
+
+The installed reminder passed two real native codec checks with RF disabled. Fresh weather preparation also completed successfully as the service user, without transmission. The root filesystem was restored read-only. No host reset, firmware flash, voice change, schedule change or extra RF test was performed during this repair. Audible reception and long-term radio stability are not established by these checks.
